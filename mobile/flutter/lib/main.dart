@@ -39,6 +39,8 @@ class _ClientPageState extends State<ClientPage> {
   int _width = 320;
   int _height = 240;
   int _chunkPayloadLog2 = 10;
+  static const int _logicalW = 320;
+  static const int _logicalH = 240;
 
   int _expectChunks = 0;
   int _gotChunks = 0;
@@ -196,18 +198,20 @@ class _ClientPageState extends State<ClientPage> {
 
   void _sendTouch(int state, double localX, double localY, Size canvasSize) {
     if (_sock == null || _host == null) return;
-    // Map to 320x240 space with aspect fit
+    // Map to logical 320x240 regardless of incoming frame size
     final scale = math.min(canvasSize.width / _width, canvasSize.height / _height);
     final dx = (canvasSize.width - _width * scale) / 2;
     final dy = (canvasSize.height - _height * scale) / 2;
-    final x = ((localX - dx) / scale).clamp(0, _width - 1).round();
-    final y = ((localY - dy) / scale).clamp(0, _height - 1).round();
+    final imgX = ((localX - dx) / scale).clamp(0, _width - 1);
+    final imgY = ((localY - dy) / scale).clamp(0, _height - 1);
+    final lx = (imgX / _width * _logicalW).clamp(0, _logicalW - 1).round();
+    final ly = (imgY / _height * _logicalH).clamp(0, _logicalH - 1).round();
 
     final pkt = BytesBuilder();
     pkt.add(_makeHeader(typeTouchEvent, 0, 0));
     pkt.add([state]);
-    pkt.add(_le16(x));
-    pkt.add(_le16(y));
+    pkt.add(_le16(lx));
+    pkt.add(_le16(ly));
     pkt.add([state == 2 ? 0 : 255]);
     _sock!.send(pkt.toBytes(), _host!, int.parse(_portController.text.trim()));
   }

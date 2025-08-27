@@ -72,6 +72,7 @@ ts_us:    4 bytes  uint32, timestamp microseconds modulo 2^32
 - Optional: client may send `NACK` (type 0x30) listing missing chunk indices for the latest frame; not required for v1
 
 ### Coordinate system
-- Logical 320x240 space; Citra maps to emulated touch panel directly
-- Host can scale from actual framebuffer size to 320x240 before sending
+- Touch: ALWAYS logical 320x240 space. Client sends `x,y` in 0..319,0..239 независимо от фактического разрешения видеокадра или масштабирования.
+- Видео: хост волен отправлять любой размер кадра (например, 320x240, 640x480 для x2, 960x720 для x3 и т.д.). Клиент отображает кадр с сохранением пропорций, но координаты тача всегда интерпретируются как 320x240 и маппятся на эмульрованную панель.
+- Если хост шлёт не 320x240, он всё равно приводит тач к логическому 320x240 внутри эмулятора.
 
