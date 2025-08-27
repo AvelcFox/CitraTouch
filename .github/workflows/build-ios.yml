@@ -9,6 +9,8 @@ on:
 jobs:
   build:
     runs-on: macos-14
+    env:
+      COCOAPODS_DISABLE_STATS: 1
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -23,6 +25,11 @@ jobs:
 
       - name: Accept Xcode license
         run: sudo xcodebuild -license accept
+
+      - name: Xcode info
+        run: |
+          xcodebuild -version
+          xcode-select -p
 
       - name: Precache iOS artifacts
         run: flutter precache --ios
@@ -41,6 +48,11 @@ jobs:
       - name: Pod repo update
         run: pod repo update
         working-directory: mobile/flutter
+
+      - name: Install pods
+        working-directory: mobile/flutter/ios
+        run: |
+          pod install --repo-update
 
       - name: Fetch dependencies
         working-directory: mobile/flutter
