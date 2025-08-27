@@ -21,12 +21,22 @@ jobs:
       - name: Flutter doctor
         run: flutter doctor -v
 
+      - name: Accept Xcode license
+        run: sudo xcodebuild -license accept
+
       - name: Precache iOS artifacts
         run: flutter precache --ios
 
       - name: Create Flutter iOS/Android scaffolding
         working-directory: mobile/flutter
-        run: flutter create . --platforms=ios,android
+        run: |
+          flutter config --enable-ios
+          flutter create . --platforms=ios,android
+          ls -la
+          ls -la ios || true
+
+      - name: Install CocoaPods
+        run: sudo gem install cocoapods -N
 
       - name: Pod repo update
         run: pod repo update
