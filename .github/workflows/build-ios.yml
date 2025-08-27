@@ -21,6 +21,13 @@ jobs:
       - name: Flutter doctor
         run: flutter doctor -v
 
+      - name: Precache iOS artifacts
+        run: flutter precache --ios
+
+      - name: Create Flutter iOS/Android scaffolding
+        working-directory: mobile/flutter
+        run: flutter create . --platforms=ios,android
+
       - name: Pod repo update
         run: pod repo update
         working-directory: mobile/flutter
