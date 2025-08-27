@@ -24,7 +24,7 @@ ts_us:    4 bytes  uint32, timestamp microseconds modulo 2^32
   - Body:
     - `u16 client_port` (for return path if NAT hairpin)
     - `u8 fmt_rgb565_supported` (0/1)
-    - `u8 reserved`
+    - `u8 touch_coord_space` (0 = logical_320x240 [default], 1 = video_pixels)
     - `u16 mtu_hint` (e.g., 1200)
     - `u16 max_fps` (e.g., 60)
 
@@ -35,6 +35,7 @@ ts_us:    4 bytes  uint32, timestamp microseconds modulo 2^32
     - `u16 height` (e.g., 240)
     - `u8 chosen_format` (0 = RGB565)
     - `u8 chunk_payload_bytes_log2` (e.g., 10 for 1024, 11 for 2048)
+    - [optional future extension bytes]
 
 - 0x10 `VIDEO_CHUNK`
   - Host → Client
@@ -72,7 +73,7 @@ ts_us:    4 bytes  uint32, timestamp microseconds modulo 2^32
 - Optional: client may send `NACK` (type 0x30) listing missing chunk indices for the latest frame; not required for v1
 
 ### Coordinate system
-- Touch: ALWAYS logical 320x240 space. Client sends `x,y` in 0..319,0..239 независимо от фактического разрешения видеокадра или масштабирования.
-- Видео: хост волен отправлять любой размер кадра (например, 320x240, 640x480 для x2, 960x720 для x3 и т.д.). Клиент отображает кадр с сохранением пропорций, но координаты тача всегда интерпретируются как 320x240 и маппятся на эмульрованную панель.
-- Если хост шлёт не 320x240, он всё равно приводит тач к логическому 320x240 внутри эмулятора.
+- По умолчанию: тач в логическом 320x240. Клиент шлёт `x,y` в 0..319,0..239 независимо от масштаба кадра.
+- Опционально: если `touch_coord_space = video_pixels`, клиент шлёт `x,y` в пикселях текущего кадра (`0..width-1`, `0..height-1`). Хост обязан конвертировать во внутреннее 320x240 для ядра.
+- Видео: хост может отправлять любой размер кадра (x2/x3/x10 и т.д.).
 

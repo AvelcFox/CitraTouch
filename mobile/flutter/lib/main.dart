@@ -49,6 +49,7 @@ class _ClientPageState extends State<ClientPage> {
 
   ui.Image? _image;
   bool _connected = false;
+  bool _touchVideoPixels = false; // off by default
 
   static const int headerSize = 16;
   static const int typeHelloClient = 0x01;
@@ -84,7 +85,7 @@ class _ClientPageState extends State<ClientPage> {
     final body = BytesBuilder();
     body.add(_le16(sock.port));
     body.add([1]); // rgb565 supported
-    body.add([0]); // reserved
+    body.add([_touchVideoPixels ? 1 : 0]); // touch_coord_space
     body.add(_le16(1200));
     body.add(_le16(60));
     hello.add(body.toBytes());
@@ -198,20 +199,24 @@ class _ClientPageState extends State<ClientPage> {
 
   void _sendTouch(int state, double localX, double localY, Size canvasSize) {
     if (_sock == null || _host == null) return;
-    // Map to logical 320x240 regardless of incoming frame size
+    // Map local gesture to image coordinates (pixels of current frame)
     final scale = math.min(canvasSize.width / _width, canvasSize.height / _height);
     final dx = (canvasSize.width - _width * scale) / 2;
     final dy = (canvasSize.height - _height * scale) / 2;
     final imgX = ((localX - dx) / scale).clamp(0, _width - 1);
     final imgY = ((localY - dy) / scale).clamp(0, _height - 1);
-    final lx = (imgX / _width * _logicalW).clamp(0, _logicalW - 1).round();
-    final ly = (imgY / _height * _logicalH).clamp(0, _logicalH - 1).round();
+    final int sendX = _touchVideoPixels
+        ? imgX.round()
+        : (imgX / _width * _logicalW).clamp(0, _logicalW - 1).round();
+    final int sendY = _touchVideoPixels
+        ? imgY.round()
+        : (imgY / _height * _logicalH).clamp(0, _logicalH - 1).round();
 
     final pkt = BytesBuilder();
     pkt.add(_makeHeader(typeTouchEvent, 0, 0));
     pkt.add([state]);
-    pkt.add(_le16(lx));
-    pkt.add(_le16(ly));
+    pkt.add(_le16(sendX));
+    pkt.add(_le16(sendY));
     pkt.add([state == 2 ? 0 : 255]);
     _sock!.send(pkt.toBytes(), _host!, int.parse(_portController.text.trim()));
   }
@@ -243,10 +248,15 @@ class _ClientPageState extends State<ClientPage> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: _connect,
-                  child: const Text('Connect'),
-                ),
+                Row(children: [
+                  Switch(
+                    value: _touchVideoPixels,
+                    onChanged: (v) => setState(() => _touchVideoPixels = v),
+                  ),
+                  const Text('Touch = video pixels'),
+                ]),
+                const SizedBox(width: 8),
+                ElevatedButton(onPressed: _connect, child: const Text('Connect')),
               ],
             ),
           ),
