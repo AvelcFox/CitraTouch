@@ -29,6 +29,9 @@ namespace
 constexpr uint32_t kMagic = 0x53443352; // 'R3DS' little-endian in memory
 constexpr uint8_t kVersion = 0x01;
 
+#if defined(_MSC_VER)
+#  pragma pack(push, 1)
+#endif
 struct Header
 {
     uint32_t magic;
@@ -37,7 +40,14 @@ struct Header
     uint16_t flags;
     uint32_t seq;
     uint32_t ts_us;
-} __attribute__((packed));
+}
+#if !defined(_MSC_VER)
+__attribute__((packed))
+#endif
+;
+#if defined(_MSC_VER)
+#  pragma pack(pop)
+#endif
 
 static_assert(sizeof(Header) == 16, "Header must be 16 bytes");
 

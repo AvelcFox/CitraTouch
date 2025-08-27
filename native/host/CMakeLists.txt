@@ -16,3 +16,7 @@ if(UNIX AND NOT APPLE)
     target_link_libraries(r3ds_remote PRIVATE pthread)
 endif()
 
+if(WIN32)
+    target_link_libraries(r3ds_remote PRIVATE ws2_32)
+endif()
+
