@@ -91,3 +91,6 @@
 [submodule "oaknut"]
 	path = externals/oaknut
 	url = https://github.com/merryhime/oaknut.git
+[submodule "external/azahar"]
+	path = external/azahar
+	url = https://github.com/azahar-emu/azahar
