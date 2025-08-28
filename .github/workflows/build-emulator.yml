@@ -36,6 +36,8 @@ jobs:
           git submodule update --init --recursive --depth 1
           mkdir -p dist/compatibility_list
           touch dist/compatibility_list/compatibility_list.qrc
+          # Patch CMakeLists.txt to skip copying pre-commit hook (submodule .git is a file)
+          sed -i -E 's#file\(COPY hooks/pre-commit[^)]*\)#message(STATUS "Skipping pre-commit hook in CI")#' CMakeLists.txt || true
 
       - name: Configure (OpenGL, SDL2 frontend)
         run: |
