@@ -1,0 +1,58 @@
+name: build-emulator
+
+on:
+  push:
+    branches: [ emulator ]
+    paths:
+      - 'external/azahar/**'
+      - 'native/**'
+      - '.github/workflows/build-emulator.yml'
+  workflow_dispatch: {}
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config \
+            xorg-dev libgl1-mesa-dev libglu1-mesa-dev \
+            libx11-dev libxext-dev libxi-dev libxrandr-dev libxinerama-dev libxcursor-dev
+
+      - name: Prepare Azahar submodule
+        working-directory: external/azahar
+        run: |
+          git submodule update --init --recursive
+          mkdir -p dist/compatibility_list
+          touch dist/compatibility_list/compatibility_list.qrc
+          # Patch CMake to skip copying pre-commit hook (submodule .git is a file)
+          sed -i 's#file(COPY hooks/pre-commit.*#message(STATUS "skip pre-commit hook in submodule")#' CMakeLists.txt || true
+
+      - name: Configure (OpenGL, SDL2 frontend)
+        run: |
+          cmake -S external/azahar -B build_azahar \
+            -G Ninja \
+            -DENABLE_QT=OFF \
+            -DENABLE_SDL2_FRONTEND=ON \
+            -DENABLE_OPENGL=ON \
+            -DENABLE_VULKAN=OFF \
+            -DAZ_REMOTE_LOWER_ENABLED=OFF
+
+      - name: Build
+        run: cmake --build build_azahar --config Release --parallel
+
+      - name: Package artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: azahar-linux-build
+          path: |
+            build_azahar/bin/**
+
