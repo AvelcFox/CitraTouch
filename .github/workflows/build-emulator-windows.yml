@@ -29,6 +29,7 @@ jobs:
           echo "" > dist/compatibility_list/compatibility_list.qrc
 
       - name: Configure (MSVC, OpenGL, SDL2)
+        shell: bash
         run: |
           cmake -S external/azahar -B build_azahar -G "Visual Studio 17 2022" -A x64 \
             -DENABLE_QT=OFF \
@@ -38,6 +39,7 @@ jobs:
             -DAZ_REMOTE_LOWER_ENABLED=OFF
 
       - name: Build (Release)
+        shell: bash
         run: cmake --build build_azahar --config Release --parallel
 
       - name: Upload artifacts
