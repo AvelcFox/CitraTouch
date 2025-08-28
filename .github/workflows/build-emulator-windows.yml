@@ -1,0 +1,47 @@
+name: build-emulator-windows
+
+on:
+  push:
+    branches: [ emulator ]
+    paths:
+      - 'external/azahar/**'
+      - 'native/**'
+      - '.github/workflows/build-emulator-windows.yml'
+  workflow_dispatch: {}
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Prepare Azahar submodule
+        shell: bash
+        working-directory: external/azahar
+        run: |
+          git submodule update --init --recursive
+          mkdir -p dist/compatibility_list
+          echo "" > dist/compatibility_list/compatibility_list.qrc
+
+      - name: Configure (MSVC, OpenGL, SDL2)
+        run: |
+          cmake -S external/azahar -B build_azahar -G "Visual Studio 17 2022" -A x64 \
+            -DENABLE_QT=OFF \
+            -DENABLE_SDL2_FRONTEND=ON \
+            -DENABLE_OPENGL=ON \
+            -DENABLE_VULKAN=OFF \
+            -DAZ_REMOTE_LOWER_ENABLED=OFF
+
+      - name: Build (Release)
+        run: cmake --build build_azahar --config Release --parallel
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: azahar-windows-build
+          path: |
+            build_azahar/bin/Release/**
+
