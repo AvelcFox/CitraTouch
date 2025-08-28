@@ -16,13 +16,15 @@ jobs:
       - name: Checkout repo
         uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           submodules: recursive
 
       - name: Prepare Azahar submodule
         shell: bash
         working-directory: external/azahar
         run: |
-          git submodule update --init --recursive
+          git submodule sync --recursive
+          git submodule update --init --recursive --depth 1
           mkdir -p dist/compatibility_list
           echo "" > dist/compatibility_list/compatibility_list.qrc
 
